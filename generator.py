@@ -6,6 +6,7 @@ import os
 from openai import OpenAI
 from dotenv import load_dotenv
 import requests
+from pptx.util import Pt
 load_dotenv()
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 print("Clé API chargée :", os.getenv("OPENAI_API_KEY") is not None)
@@ -28,7 +29,7 @@ STYLES = {
 }
 
 ### Choisir style => bouton plus tard ###
-STYLE_CHOISI = "bts"  # bts / but / formel
+STYLE_CHOISI = "but"  # bts / but / formel
 if STYLE_CHOISI == "bts":
     intro_style = "Style très simple, phrases courtes, vocabulaire basique. Niveau étudiant BTS. sera rendu pour un professeur."
 elif STYLE_CHOISI == "but":
@@ -37,16 +38,20 @@ else:
     intro_style = "Style formel, neutre, structuré. Convient à un rapport professionnel. Sera rendu pour un supérieur hiérarchique."
 doc = "pptx" # word / pptx
 if doc == "word":
-    structure = """- Définition de l'étape en fonction du contexte
-- Objectif de l'étape en fonction du contexte
-- Problème rencontré en fonction du contexte
-- Résolution du problème en fonction du contexte
-- Amélioration possible en fonction du contexte"""
+    structure = """- Définition de chaque étape en fonction du contexte"""
 else:
     structure = """- Titre de la diapositive
 - phrase d'accroche
 - Points clés à aborder"""
 
+### Données du tp ###
+texte_utilisateur = """
+Sujet : Détection automatique d’objets dans une image via une application web
+
+Étape : Interface utilisateur (Entrée)
+Étape : Détection automatique des objets (Traitement)
+Étape : Affichage des résultats (Sortie)(affichage de la photo avec un carré autour(bouding box) de l objet repéré (classe) et un pourcentage de confidence(%))
+"""
 ### fonction pour generer du texte IA ###
 def generer_texte_ia(action):
     style = STYLES[STYLE_CHOISI]["description"]
@@ -64,6 +69,8 @@ Structure du texte à générer sans réutiliser les titres :
 Contraintes :
 - Si qu'une étape, faire un texte complet sinon court et concis 
 - Chaque partie doivent être des résumés clairs et dynamique
+- Compte rendu professionnel court 
+- expliquer chaque étape
 - Pas de liste numérotée
 - Pas d'humour
 - Pas de questions
@@ -76,8 +83,12 @@ Contraintes :
 - Texte original
 - En fonction du Sujet donné et du modèle fourni
 """
-    response = client.responses.create(model="gpt-4.1-mini",input=prompt)
-    texte = response.output[0].content[0].text
+    response = client.responses.create(
+        model="gpt-4.1-mini",
+        input=prompt
+    )
+    texte = response.output_text
+
     
     print("=== TEXTE IA ===")
     print(texte)
@@ -140,14 +151,7 @@ def parser_input(texte):
             etapes.append({"titre": titre})
     return sujet, etapes
 
-### Données du tp ###
-texte_utilisateur = """
-Sujet : Hygiener son poste de travail pour le développement web
 
-Étape : Configurer l’environnement de développement
-Étape : Installer les outils nécessaires
-Étape : Mettre en place des bonnes pratiques de sécurité
-"""
 # extraire le sujet et les étapes
 sujet,etapes = parser_input(texte_utilisateur)
 print("SUJET :", sujet)
@@ -231,7 +235,7 @@ else:  # doc == "pptx"
     title_box = slide_titre.shapes.add_textbox(PptxCm(1), PptxCm(2), PptxCm(23), PptxCm(3))
     title_frame = title_box.text_frame
     title_frame.text = f"Compte rendu - {sujet}"
-    title_frame.paragraphs[0].font.size = 54
+    title_frame.paragraphs[0].font.size = Pt(54)
     title_frame.paragraphs[0].font.bold = True
     
     # Diapositive introduction
@@ -241,7 +245,7 @@ else:  # doc == "pptx"
     title_box = slide_intro.shapes.add_textbox(PptxCm(0.5), PptxCm(0.5), PptxCm(24), PptxCm(1))
     title_frame = title_box.text_frame
     title_frame.text = "1. Introduction"
-    title_frame.paragraphs[0].font.size = 44
+    title_frame.paragraphs[0].font.size = Pt(44)
     title_frame.paragraphs[0].font.bold = True
     
     # Contenu introduction
@@ -250,7 +254,7 @@ else:  # doc == "pptx"
     content_frame = content_box.text_frame
     content_frame.word_wrap = True
     content_frame.text = intro_text
-    content_frame.paragraphs[0].font.size = 18
+    content_frame.paragraphs[0].font.size = Pt(18)
     
     # Image introduction
     nom_image = f"images/etape_0.jpg"
@@ -268,7 +272,7 @@ else:  # doc == "pptx"
         title_box = slide.shapes.add_textbox(PptxCm(0.5), PptxCm(0.5), PptxCm(24), PptxCm(1))
         title_frame = title_box.text_frame
         title_frame.text = f"{numero}. {etape['titre']}"
-        title_frame.paragraphs[0].font.size = 44
+        title_frame.paragraphs[0].font.size = Pt(44)
         title_frame.paragraphs[0].font.bold = True
         
         # Contenu
@@ -284,7 +288,7 @@ else:  # doc == "pptx"
         content_frame = content_box.text_frame
         content_frame.word_wrap = True
         content_frame.text = texte
-        content_frame.paragraphs[0].font.size = 18
+        content_frame.paragraphs[0].font.size = Pt(18)
         
         # Image
         nom_image = f"images/etape_{numero}.jpg"
@@ -302,7 +306,7 @@ else:  # doc == "pptx"
     title_box = slide_conclusion.shapes.add_textbox(PptxCm(0.5), PptxCm(0.5), PptxCm(24), PptxCm(1))
     title_frame = title_box.text_frame
     title_frame.text = f"{numero}. Conclusion"
-    title_frame.paragraphs[0].font.size = 44
+    title_frame.paragraphs[0].font.size = Pt(44)
     title_frame.paragraphs[0].font.bold = True
     
     # Contenu conclusion
@@ -311,7 +315,7 @@ else:  # doc == "pptx"
     content_frame = content_box.text_frame
     content_frame.word_wrap = True
     content_frame.text = conclusion_text
-    content_frame.paragraphs[0].font.size = 18
+    content_frame.paragraphs[0].font.size = Pt(18)
     
     # Image conclusion
     nom_image = f"images/etape_{numero}.jpg"
